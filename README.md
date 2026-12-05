@@ -77,7 +77,7 @@ helm uninstall -n cert-manager cert-manager-webhook-vkcloud
    os_username: "<ваш_логин>"
    os_password: "<ваш_пароль>"
    os_project_id: "<ID_проекта>"
-   os_domain_name: "users" # service-users для сервисного аккаунта   
+   os_domain_name: "users" # service-users для сервисного аккаунта
  ```
 
  Примените его:
@@ -180,7 +180,7 @@ helm uninstall -n cert-manager cert-manager-webhook-vkcloud
    os_username: "<ваш_логин>"
    os_password: "<ваш_пароль>"
    os_project_id: "<ID_проекта>"
-   os_domain_name: "users"
+   os_domain_name: "users" # service-users для сервисного аккаунта
  ```
 
  ### `clusterissuer.yaml`
@@ -219,7 +219,7 @@ helm uninstall -n cert-manager cert-manager-webhook-vkcloud
 
  Да, но образ уже собран и доступен на Docker Hub / GitLab. Вы также можете собрать свой, если потребуется кастомизация.
 
-> Рекомендуется фиксировать версию образа (например, `tag: v1.0.9`) вместо `latest`, и использовать `pullPolicy: IfNotPresent`, чтобы избежать непредсказуемых обновлений и лишних pulls при каждом перезапуске пода.
+> Рекомендуется фиксировать версию образа (например, `tag: v1.0.11`) вместо `latest`, и использовать `pullPolicy: IfNotPresent`, чтобы избежать непредсказуемых обновлений и лишних pulls при каждом перезапуске пода.
 
  ### Что делать, если домен не находится?
 

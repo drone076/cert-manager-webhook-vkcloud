@@ -14,7 +14,7 @@ certManager:
 
 image:
   repository: drone076/cert-manager-webhook-vkcloud
-  tag: v1.0.9
+  tag: v1.0.11
   pullPolicy: IfNotPresent
   pullSecrets: []
   #   - name: my-registry-secret

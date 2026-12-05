@@ -7,7 +7,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"os"
 	"strings"
@@ -330,16 +329,17 @@ func deleteTXTRecord(zoneID, zone, fqdn, key, token string) error {
 		return fmt.Errorf("failed to parse TXT records: %w", err)
 	}
 
+	wantName, err := relativeRecordName(fqdn, zone)
+	if err != nil {
+		return err
+	}
+
 	var deleteErrors []string
-	zoneName := strings.ToLower(strings.TrimSuffix(zone, "."))
-	wantName := strings.TrimSuffix(strings.ToLower(strings.TrimSuffix(fqdn, ".")), "."+zoneName)
-	matched := 0
 
 	for _, r := range records {
-		if strings.ToLower(r.Name) != wantName || strings.Trim(strings.TrimSpace(r.Content), "\"") != key {
+		if !txtRecordMatches(r.Name, r.Content, wantName, key) {
 			continue
 		}
-		matched++
 
 		deleteURL := fmt.Sprintf(dnsAPIBaseURL+"%s/txt/%s", zoneID, r.UUID)
 		delReq, err := http.NewRequest("DELETE", deleteURL, nil)
@@ -365,13 +365,37 @@ func deleteTXTRecord(zoneID, zone, fqdn, key, token string) error {
 		}
 	}
 
-	if matched == 0 {
-		log.Printf("cleanup: no TXT record matched fqdn=%q key=%q among %d records: %+v", fqdn, key, len(records), records)
-	}
-
 	if len(deleteErrors) > 0 {
 		return fmt.Errorf("one or more TXT records failed to delete:\n%s", strings.Join(deleteErrors, "\n"))
 	}
 
 	return nil
+}
+
+// relativeRecordName returns the TXT record name relative to zone, the way it
+// is stored by the VK Cloud public DNS API. For example, the record
+// "_acme-challenge.example.com." in the zone "example.com." is stored as
+// "_acme-challenge".
+func relativeRecordName(fqdn, zone string) (string, error) {
+	fqdn = strings.ToLower(strings.TrimSuffix(strings.TrimSpace(fqdn), "."))
+	zone = strings.ToLower(strings.TrimSuffix(strings.TrimSpace(zone), "."))
+
+	if fqdn == zone {
+		return "", nil
+	}
+
+	name, ok := strings.CutSuffix(fqdn, "."+zone)
+	if !ok {
+		return "", fmt.Errorf("fqdn %q is not a subdomain of zone %q", fqdn, zone)
+	}
+
+	return name, nil
+}
+
+// txtRecordMatches reports whether a TXT record returned by the API represents
+// the ACME challenge value we are looking for. The API stores names relative to
+// the zone and may return the content quoted.
+func txtRecordMatches(name, content, wantName, key string) bool {
+	return strings.ToLower(name) == wantName &&
+		strings.Trim(strings.TrimSpace(content), `"`) == key
 }
